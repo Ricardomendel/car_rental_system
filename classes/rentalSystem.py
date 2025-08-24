@@ -33,16 +33,24 @@ class RentalSystem:
     def register_user(self, user_data):
         users = RentalSystem.fileHandler.load_data("users")
 
+        print(f"User data: {user_data}")
+
         # Determine user class from role
-        role = user_data.get("role").lower()
-        user_class = USER_CLASS_MAP.get(role)
+        role = user_data.get("role")
+        if not role or role.lower() not in USER_CLASS_MAP:
+            raise ValueError(f"Invalid or missing role: {role}")
+
+        print(f"Role: {role}")
+        user_class = USER_CLASS_MAP.get(role.lower())
+
+        print(f"User class: {user_class}")
 
         # Create the object
         user_obj = user_class.from_dict(user_data)
 
         # Add role to saved data explicitly
         user_dict = user_obj.to_dict()
-        user_dict["role"] = role
+        user_dict["role"] = role.lower()
 
         users.append(user_dict)
         RentalSystem.fileHandler.save_data("users", users)

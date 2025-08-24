@@ -105,7 +105,7 @@
                     <p><strong>Name:</strong> {{ user.get_name() }}</p>
                     <p><strong>Email:</strong> {{ user.get_email() }}</p>
                     {% if user.get_role() == 'user' %}
-                    <p><strong>Balance:</strong> {{ user.get_balance() }} PKR</p>
+                    <p><strong>Balance:</strong> {{ user.get_balance() }} GHS</p>
                     <p><strong>License Number:</strong> {{ user.get_license_number() }}</p>
                     <p><strong>License Expiry:</strong> {{ user.get_license_expiry() }}</p>
                     {% endif %}
@@ -196,7 +196,7 @@
                     <ul class="list-group mb-3">
                         <li class="list-group-item"><strong>Reservation ID:</strong> {{ active_res.get_id() }}</li>
                         <li class="list-group-item"><strong>Car VIN:</strong> {{ active_res.get_car_vin() }}</li>
-                        <li class="list-group-item"><strong>Cost:</strong> {{ active_res.get_cost() }} PKR</li>
+                        <li class="list-group-item"><strong>Cost:</strong> {{ active_res.get_cost() }} GHS</li>
                     </ul>
                     <form method="POST" action="/return-car">
                         <button type="submit" class="btn btn-danger">Return Car</button>
@@ -234,7 +234,7 @@
                                     <td>{{ r.get_start_date() }}</td>
                                     <td>{{ r.get_end_date() }}</td>
                                     <td>{{ r.get_return_date() or "N/A" }}</td>
-                                    <td>{{ r.get_cost() }} PKR</td>
+                                    <td>{{ r.get_cost() }} GHS</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

@@ -116,12 +116,14 @@ class User(Person):
             self.rental_history["inactive"].append(reservation_id)
 
     def to_dict(self):
-        return super().to_dict() | {
+        base = super().to_dict()
+        extra = {
             "balance": float(self.get_balance()),
             "license_number": self.get_license_number(),
             "license_expiry": self.get_license_expiry(),
             "rental_history": self.get_rental_history(),
         }
+        return {**base, **extra}
 
     @classmethod
     def from_dict(cls, data):

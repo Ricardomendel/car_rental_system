@@ -17,9 +17,12 @@
         },
         "category": "EconomyCar",
         "rental_history": {
-            "active": [],
+            "active": [
+                "6d79709f-e52c-4401-866c-f2b3e2ab3702"
+            ],
             "inactive": []
         },
+        "gps_history": [],
         "fuel_efficiency": 18.5
     },
     {
@@ -41,8 +44,30 @@
         "category": "LuxuryCar",
         "rental_history": {
             "active": [],
-            "inactive": []
+            "inactive": [
+                "c3dea87d-25d1-4e2e-81dd-c435b75fb120"
+            ]
         },
+        "gps_history": [
+            {
+                "timestamp": "2024-01-15T10:30:00",
+                "latitude": 5.5601,
+                "longitude": -0.2057,
+                "speed": 45.2
+            },
+            {
+                "timestamp": "2024-01-15T11:00:00",
+                "latitude": 5.5623,
+                "longitude": -0.2089,
+                "speed": 52.1
+            },
+            {
+                "timestamp": "2024-01-15T11:30:00",
+                "latitude": 5.5645,
+                "longitude": -0.2121,
+                "speed": 38.7
+            }
+        ],
         "chauffeur_available": true
     },
     {
@@ -63,9 +88,12 @@
         },
         "category": "CommercialCar",
         "rental_history": {
-            "active": [],
+            "active": [
+                "ce0ada5f-02aa-4905-aaee-b8d8be237b7a"
+            ],
             "inactive": []
         },
+        "gps_history": [],
         "cargo_capacity": 1000.0
     },
     {
@@ -89,6 +117,7 @@
             "active": [],
             "inactive": []
         },
+        "gps_history": [],
         "fuel_efficiency": 15.0
     },
     {
@@ -112,6 +141,26 @@
             "active": [],
             "inactive": []
         },
+        "gps_history": [
+            {
+                "timestamp": "2024-01-15T09:15:00",
+                "latitude": 5.5801,
+                "longitude": -0.1857,
+                "speed": 65.3
+            },
+            {
+                "timestamp": "2024-01-15T09:45:00",
+                "latitude": 5.5823,
+                "longitude": -0.1889,
+                "speed": 72.8
+            },
+            {
+                "timestamp": "2024-01-15T10:15:00",
+                "latitude": 5.5845,
+                "longitude": -0.1921,
+                "speed": 58.4
+            }
+        ],
         "chauffeur_available": true
     },
     {
@@ -132,9 +181,33 @@
         },
         "category": "LuxuryCar",
         "rental_history": {
-            "active": [],
-            "inactive": []
+            "active": [
+                "55cfb2bf-e609-44ad-9309-b3be88177828"
+            ],
+            "inactive": [
+                "acefea32-e498-4ee8-8d08-7a7ef2dc71e6"
+            ]
         },
+        "gps_history": [
+            {
+                "timestamp": "2024-01-15T08:30:00",
+                "latitude": 5.6001,
+                "longitude": -0.1657,
+                "speed": 85.2
+            },
+            {
+                "timestamp": "2024-01-15T09:00:00",
+                "latitude": 5.6023,
+                "longitude": -0.1689,
+                "speed": 92.1
+            },
+            {
+                "timestamp": "2024-01-15T09:30:00",
+                "latitude": 5.6045,
+                "longitude": -0.1721,
+                "speed": 78.7
+            }
+        ],
         "chauffeur_available": false
     }
 ]

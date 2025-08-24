@@ -1,1 +1,57 @@
-[]
+[
+    {
+        "id": "55cfb2bf-e609-44ad-9309-b3be88177828",
+        "user_email": "appiahyoofi@gmail.com",
+        "car_vin": "LUX987654321TEST04",
+        "start_date": "2025-07-10",
+        "end_date": "2025-07-12",
+        "cost": 195000.0,
+        "status": "active",
+        "created_at": "2025-07-10 09:07:03",
+        "return_date": null
+    },
+    {
+        "id": "acefea32-e498-4ee8-8d08-7a7ef2dc71e6",
+        "user_email": "appiahyoofi@gmail.com",
+        "car_vin": "LUX987654321TEST04",
+        "start_date": "2025-07-10",
+        "end_date": "2025-07-12",
+        "cost": 195000.0,
+        "status": "inactive",
+        "created_at": "2025-07-10 09:10:03",
+        "return_date": "2025-07-10"
+    },
+    {
+        "id": "c3dea87d-25d1-4e2e-81dd-c435b75fb120",
+        "user_email": "appiahyoofi@gmail.com",
+        "car_vin": "LUX987654321TEST01",
+        "start_date": "2025-07-10",
+        "end_date": "2025-07-12",
+        "cost": 60000.0,
+        "status": "inactive",
+        "created_at": "2025-07-10 09:50:47",
+        "return_date": "2025-07-10"
+    },
+    {
+        "id": "6d79709f-e52c-4401-866c-f2b3e2ab3702",
+        "user_email": "appiahyoofi@gmail.com",
+        "car_vin": "ECO123456789TEST01",
+        "start_date": "2025-07-10",
+        "end_date": "2025-07-12",
+        "cost": 7500.0,
+        "status": "active",
+        "created_at": "2025-07-10 10:04:30",
+        "return_date": null
+    },
+    {
+        "id": "ce0ada5f-02aa-4905-aaee-b8d8be237b7a",
+        "user_email": "Ernest@gmail.com",
+        "car_vin": "COM987654321TEST01",
+        "start_date": "2025-07-10",
+        "end_date": "2025-07-14",
+        "cost": 27500.0,
+        "status": "active",
+        "created_at": "2025-07-10 20:48:33",
+        "return_date": null
+    }
+]

@@ -64,9 +64,28 @@
       </tr>
       <tr>
         <th>Total Cost</th>
-        <td><strong>{{ reservation.get_cost() }} PKR</strong></td>
+        <td><strong>{{ total_cost if total_cost is defined else reservation.get_cost() }} GHS</strong></td>
       </tr>
     </table>
+    {% if features_breakdown is defined and features_breakdown %}
+    <h5 class="mt-4">Price Breakdown</h5>
+    <table class="table table-bordered">
+      <tr>
+        <th>Base Rate</th>
+        <td>{{ base_cost }} GHS</td>
+      </tr>
+      {% for f in features_breakdown %}
+      <tr>
+        <th>{{ f.name }} ({{ f.price }} GHS/day)</th>
+        <td>+{{ f.total }} GHS</td>
+      </tr>
+      {% endfor %}
+      <tr class="table-primary">
+        <th>Total</th>
+        <td><strong>{{ total_cost }} GHS</strong></td>
+      </tr>
+    </table>
+    {% endif %}
   </div>
 
   <div class="footer">

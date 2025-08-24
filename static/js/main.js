@@ -209,7 +209,7 @@ function openCarModal(car, start, end) {
     document.getElementById('modalVin').innerText = car.vin;
     document.getElementById('modalColour').innerText = car.colour;
     document.getElementById('modalSeats').innerText = car.seating_capacity;
-    document.getElementById('modalRate').innerText = `${car.base_rate} PKR`;
+    document.getElementById('modalRate').innerText = `${car.base_rate} GHS`;
 
     // Extra spec
     let extra = '';
@@ -239,4 +239,91 @@ function openCarModal(car, start, end) {
     // Show modal
     const modal = new bootstrap.Modal(document.getElementById('carDetailsModal'));
     modal.show();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Only run on admin fleet page
+    if (document.getElementById('gps-map')) {
+        // Load Leaflet CSS and JS if not already loaded
+        if (typeof L === 'undefined') {
+            var leafletCSS = document.createElement('link');
+            leafletCSS.rel = 'stylesheet';
+            leafletCSS.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+            document.head.appendChild(leafletCSS);
+
+            var leafletJS = document.createElement('script');
+            leafletJS.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            leafletJS.onload = setupGPSDashboard;
+            document.body.appendChild(leafletJS);
+        } else {
+            setupGPSDashboard();
+        }
+    }
+});
+
+let gpsMap = null;
+let gpsMarkers = [];
+
+function setupGPSDashboard() {
+    // Initial load
+    loadGPSDashboard();
+    // Refresh button
+    const refreshBtn = document.getElementById('refresh-gps-btn');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', loadGPSDashboard);
+    }
+}
+
+function loadGPSDashboard() {
+    fetch('/api/gps-vehicles')
+        .then(res => res.json())
+        .then(vehicles => {
+            // Map setup
+            if (!gpsMap) {
+                gpsMap = L.map('gps-map').setView([5.6, -0.2], 11); // Centered on Accra
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 18,
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(gpsMap);
+            }
+            // Remove old markers
+            gpsMarkers.forEach(m => gpsMap.removeLayer(m));
+            gpsMarkers = [];
+
+            // Clear table
+            var tableBody = document.querySelector('#gps-vehicles-table tbody');
+            tableBody.innerHTML = '';
+
+            vehicles.forEach(vehicle => {
+                // Add marker
+                var marker = L.marker([vehicle.lat, vehicle.lon]).addTo(gpsMap);
+                gpsMarkers.push(marker);
+                let popupHtml = `<div style='min-width:180px'>` +
+                    `<img src='${vehicle.img_url}' alt='${vehicle.model}' style='width:100%;max-width:120px;border-radius:6px;margin-bottom:6px;'>` +
+                    `<b>${vehicle.model}</b><br>VIN: ${vehicle.vin}<br>` +
+                    `<span class='badge bg-success'>GPS Enabled</span><br>` +
+                    `<small>Lat: ${vehicle.lat.toFixed(5)}, Lon: ${vehicle.lon.toFixed(5)}</small><br>` +
+                    `<hr style='margin:6px 0'>` +
+                    `<b>Features:</b> <span style='font-size:90%'>` +
+                    Object.entries(vehicle.features).filter(([k,v])=>v).map(([k])=>k.replace('_',' ')).join(', ') +
+                    `</span></div>`;
+                marker.bindPopup(popupHtml);
+
+                // Add row to table
+                var row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><img src="${vehicle.img_url}" alt="${vehicle.model}" style="width:60px;max-height:40px;object-fit:cover;border-radius:4px;"></td>
+                    <td>${vehicle.vin}</td>
+                    <td>${vehicle.model}</td>
+                    <td>${vehicle.lat.toFixed(5)}</td>
+                    <td>${vehicle.lon.toFixed(5)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Update last refreshed time
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+            document.getElementById('gps-last-refreshed').textContent = 'Last refreshed: ' + timeStr;
+        });
 }

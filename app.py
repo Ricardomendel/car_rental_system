@@ -20,6 +20,7 @@ import uuid
 import pdfkit
 import csv
 import io
+import random
 
 app = Flask(__name__)
 rentalSystem = RentalSystem()
@@ -123,14 +124,27 @@ def register():
         }
 
         if role == "user":
-            user_data |= {
+            # Validate required fields
+            missing = []
+            for field in ["balance", "license_number", "license_expiry"]:
+                if not data.get(field):
+                    missing.append(field)
+            if missing:
+                return jsonify({
+                    "success": False,
+                    "error": "missing_fields",
+                    "message": f"Missing required fields: {', '.join(missing)}"
+                }), 400
+
+            user_data.update({
                 "balance": data.get("balance"),
                 "license_number": data.get("license_number"),
                 "license_expiry": data.get("license_expiry"),
                 "rental_history": {"active": None, "inactive": []},
-            }
+            })
 
         if rentalSystem.load_user_by_email(email) is None:
+            print(f"User data: {user_data}")
             rentalSystem.register_user(user_data)
             return jsonify({"success": True})
         else:
@@ -244,13 +258,13 @@ def return_car():
         fee = late_days * 1000
         user.set_balance(user.get_balance() - fee)
         message = (
-            f"Returned late by {late_days} day(s). PKR {fee} deducted as late fee."
+            f"Returned late by {late_days} day(s). GHS {fee} deducted as late fee."
         )
     elif today < scheduled_end:
         early_days = (scheduled_end - today).days
         refund = early_days * 500
         user.set_balance(user.get_balance() + refund)
-        message = f"Returned early. PKR {refund} refunded to your balance."
+        message = f"Returned early. GHS {refund} refunded to your balance."
 
     # Update reservation and car
     reservation.set_return_date(date.today())
@@ -412,6 +426,7 @@ def admin_reports():
     # Filter reservations and users
     current_rentals = []
     reserved_cars = []
+    gps_cars = []
 
     for u in users:
         if u.get_role() == "user":
@@ -445,10 +460,25 @@ def admin_reports():
                         }
                     )
 
+    # Get GPS-enabled cars
+    gps_cars = [car for car in cars if car.get_features().get('gps')]
+    
+    # Generate some sample GPS data for cars that don't have it
+    for car in gps_cars:
+        if not car.get_gps_history():
+            # Add some sample GPS data for the last 24 hours
+            for i in range(24):
+                lat, lon = random_accra_location()
+                # Simulate movement by adding small random offsets
+                lat += random.uniform(-0.01, 0.01)
+                lon += random.uniform(-0.01, 0.01)
+                car.add_gps_location(lat, lon)
+
     return render_template(
         "admin-reports.html",
         current_rentals=current_rentals,
         reserved_cars=reserved_cars,
+        gps_cars=gps_cars,
         user=user,
         role=user.get_role()
     )
@@ -580,44 +610,32 @@ def car_details(vin):
 @app.route("/reserve/<vin>", methods=["GET", "POST"])
 @login_required
 def reserve_car(vin):
-    car = rentalSystem.fleet.get_car_by_vin(vin)
-    if not car:
-        flash("Car not found.", "danger")
-        return redirect("/cars")
-
     user = rentalSystem.get_user()
-    if not user:
-        return redirect("/login")
-
-    # ✅ Check: if admin, deny reservation
-    if not user or user.get_role() == "admin":
-        flash(
-            "Admins cannot make reservations. Please log in as a user to book cars.",
-            "danger",
-        )
-        return redirect("/")
-
+    car = rentalSystem.get_car_by_vin(vin)
     start_date = request.args.get("start")
     end_date = request.args.get("end")
-
-    # Parse dates
-    start = datetime.strptime(start_date, "%Y-%m-%d").date()
-    end = datetime.strptime(end_date, "%Y-%m-%d").date()
-    days = (end - start).days + 1
-
+    days = (datetime.strptime(end_date, "%Y-%m-%d") - datetime.strptime(start_date, "%Y-%m-%d")).days + 1
     if request.method == "POST":
-        # Confirm logic
-        if user.get_license_expiry() < date.today().isoformat():
-            flash("License is expired. Please update before booking.", "danger")
-            return redirect(request.url)
-
-        total_cost = car.calculate_rental_cost(days)
+        # Get selected features from form
+        selected_features = request.form.getlist('features')
+        # Calculate base cost
+        base_cost = car.get_base_rate() * days
+        # Calculate features cost
+        features_cost = 0
+        features_breakdown = []
+        for feature in selected_features:
+            price = FEATURE_PRICES.get(feature, 0)
+            features_cost += price * days
+            features_breakdown.append({
+                'name': feature.replace('_', ' ').title(),
+                'price': price,
+                'total': price * days
+            })
+        total_cost = base_cost + features_cost
         if float(user.get_balance()) < total_cost:
             flash("Insufficient balance to complete reservation.", "danger")
             return redirect(request.url)
-
         # Deduct balance, set active reservation
-
         reservation = {
             "id": str(uuid.uuid4()),
             "user_email": user.get_email(),
@@ -627,10 +645,12 @@ def reserve_car(vin):
             "cost": total_cost,
             "status": "active",
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "features": selected_features,
+            "features_breakdown": features_breakdown,
+            "base_cost": base_cost,
+            "features_cost": features_cost
         }
-
         rentalSystem.make_reservation(reservation)
-
         # Generate PDF from HTML
         html = render_template(
             "receipt.html",
@@ -638,21 +658,17 @@ def reserve_car(vin):
             reservation=rentalSystem.get_reservation_by_id(reservation["id"]),
             car=car,
             time=datetime.now(),
-            logo=url_for("static", filename="images/logo.png"),
+            features_breakdown=features_breakdown,
+            base_cost=base_cost,
+            features_cost=features_cost,
+            total_cost=total_cost
         )
         pdf = pdfkit.from_string(html, False)  # generate in-memory
-
-        # Store PDF in session or disk temporarily
         pdf_bytes = BytesIO(pdf)
         filename = f"Reservation_{reservation['id']}.pdf"
-
-        # Save to session or return directly
-        # Save reservation to file/session first
         session["last_reservation_id"] = reservation["id"]
         return redirect(url_for("reservation_success"))
-
     total_cost = car.calculate_rental_cost(days)
-
     return render_template(
         "reserve-car.html",
         car=car,
@@ -722,6 +738,140 @@ def reservation_success():
         "reservation-success.html", reservation=reservation, user=user
     )
 
+
+# Helper function to generate random coordinates within Greater Accra, Ghana
+# Approximate bounding box: lat 5.45 to 5.75, lon -0.35 to 0.05
+
+def random_accra_location():
+    lat = random.uniform(5.45, 5.75)
+    lon = random.uniform(-0.35, 0.05)
+    return lat, lon
+
+@app.route("/api/gps-vehicles")
+def api_gps_vehicles():
+    cars = rentalSystem.get_cars()
+    gps_vehicles = []
+    for car in cars:
+        features = getattr(car, 'features', {})
+        if features.get('gps'):
+            # Get current location or generate random one
+            current_location = car.get_current_location()
+            if current_location:
+                lat, lon = current_location['latitude'], current_location['longitude']
+            else:
+                lat, lon = random_accra_location()
+                # Add this location to the car's GPS history
+                car.add_gps_location(lat, lon)
+            
+            location_name = car.get_location_name(lat, lon)
+            gps_vehicles.append({
+                "vin": car.get_vin(),
+                "model": car.get_model(),
+                "img_url": car.get_img_url(),
+                "features": features,
+                "lat": lat,
+                "lon": lon,
+                "location_name": location_name
+            })
+    return jsonify(gps_vehicles)
+
+
+@app.route("/api/gps-tracking/<vin>")
+@login_required
+def gps_tracking_data(vin):
+    user = rentalSystem.get_user()
+    if not user or user.get_role() != "admin":
+        return jsonify({"error": "Access denied"}), 403
+    
+    car = rentalSystem.fleet.get_car_by_vin(vin)
+    if not car:
+        return jsonify({"error": "Car not found"}), 404
+    
+    # Get speed data for the last 24 hours
+    speed_data = car.get_speed_data(24)
+    current_location = car.get_current_location()
+    
+    return jsonify({
+        "vin": car.get_vin(),
+        "model": car.get_model(),
+        "current_location": current_location,
+        "speed_data": speed_data,
+        "average_speed": car.get_average_speed(80),
+        "max_speed": car.get_max_speed(100),
+        "speed_violations": car.get_speed_violations(80, 24)
+    })
+
+
+@app.route("/api/update-gps/<vin>", methods=["POST"])
+def update_gps_location(vin):
+    """Update GPS location for a car (simulated for demo)"""
+    car = rentalSystem.fleet.get_car_by_vin(vin)
+    if not car:
+        return jsonify({"error": "Car not found"}), 404
+    
+    # For demo purposes, generate a new random location
+    lat, lon = random_accra_location()
+    car.add_gps_location(lat, lon)
+    
+    # Save the updated car data
+    rentalSystem.fleet.save_cars()
+    
+    return jsonify({
+        "success": True,
+        "location": {"latitude": lat, "longitude": lon}
+    })
+
+
+
+
+
+@app.route("/admin/download/gps-report")
+@login_required
+def download_gps_report():
+    user = rentalSystem.get_user()
+    if not user or user.get_role() != "admin":
+        return redirect("/")
+    
+    cars = rentalSystem.fleet.get_cars()
+    gps_enabled_cars = [car for car in cars if car.get_features().get('gps')]
+    
+    data = []
+    for car in gps_enabled_cars:
+        current_location = car.get_current_location()
+        avg_speed = car.get_average_speed(24)
+        max_speed = car.get_max_speed(24)
+        violations = car.get_speed_violations(80, 24)
+        
+        location_name = "N/A"
+        if current_location:
+            location_name = car.get_location_name(current_location['latitude'], current_location['longitude'])
+        
+        data.append([
+            car.get_vin(),
+            car.get_model(),
+            car.get_colour(),
+            location_name,
+            f"{current_location['latitude']:.5f}, {current_location['longitude']:.5f}" if current_location else "N/A",
+            f"{car.get_average_speed(80):.2f} km/h",
+            f"{car.get_max_speed(100):.2f} km/h",
+            len(violations),
+            len(car.get_gps_history())
+        ])
+    
+    return generate_csv_response(
+        data,
+        ["VIN", "Model", "Color", "Location Name", "Coordinates", "Avg Speed (80km/h)", "Max Speed (100km/h)", "Speed Violations", "GPS Entries"],
+        "gps_tracking_report.csv"
+    )
+
+
+# Feature-based pricing (per day, in GHS)
+FEATURE_PRICES = {
+    'gps': 20,
+    'bluetooth': 10,
+    'sunroof': 15,
+    'rear_camera': 10
+}
 
 # Main program
 if __name__ == "__main__":

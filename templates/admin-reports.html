@@ -80,6 +80,10 @@
                 <button class="nav-link" id="cars-tab" data-bs-toggle="tab" data-bs-target="#cars"
                     type="button">Reserved Cars</button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="gps-tab" data-bs-toggle="tab" data-bs-target="#gps"
+                    type="button">GPS Tracking</button>
+            </li>
         </ul>
 
         <div class="tab-content" id="reportTabsContent">
@@ -151,6 +155,93 @@
                     <a href="/admin/download/reserved-cars" class="btn btn-primary">Download Report</a>
                     {% else %}
                     <p class="text-muted">No cars are currently reserved.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Tab 3: GPS Tracking -->
+            <div class="tab-pane fade" id="gps">
+                <div class="card p-4 shadow-sm mb-3">
+                    <h5>GPS Tracking & Speed Monitoring Report</h5>
+                    {% if gps_cars %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Vehicle</th>
+                                    <th>Current Location</th>
+                                    <th>Avg Speed (80km/h)</th>
+                                    <th>Max Speed (100km/h)</th>
+                                    <th>Speed Violations</th>
+                                    <th>GPS Entries</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for car in gps_cars %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ car.get_img_url() }}" alt="{{ car.get_model() }}" 
+                                                 style="width: 50px; height: 35px; object-fit: cover; border-radius: 4px;" class="me-2">
+                                            <div>
+                                                <div class="fw-bold">{{ car.get_model() }}</div>
+                                                <small class="text-muted">{{ car.get_vin() }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% set location = car.get_current_location() %}
+                                        {% if location %}
+                                        <div>
+                                            <small class="text-primary fw-bold">
+                                                {{ car.get_location_name(location.latitude, location.longitude) }}
+                                            </small>
+                                            <br>
+                                            <small class="text-muted">
+                                                {{ "%.5f"|format(location.latitude) }}, {{ "%.5f"|format(location.longitude) }}
+                                            </small>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted">No GPS data</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ "%.1f"|format(car.get_average_speed(80)) }} km/h
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-warning">
+                                            {{ "%.1f"|format(car.get_max_speed(100)) }} km/h
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% set violations = car.get_speed_violations(80, 24)|length %}
+                                        <span class="badge {% if violations > 0 %}bg-danger{% else %}bg-success{% endif %}">
+                                            {{ violations }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            {{ car.get_gps_history()|length }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if car.get_active_reservation() %}
+                                        <span class="badge bg-primary">Active Rental</span>
+                                        {% else %}
+                                        <span class="badge bg-light text-dark">Available</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <a href="/admin/download/gps-report" class="btn btn-primary">Download GPS Report</a>
+                    {% else %}
+                    <p class="text-muted">No GPS-enabled vehicles found.</p>
                     {% endif %}
                 </div>
             </div>

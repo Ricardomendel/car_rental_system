@@ -5,5 +5,71 @@
         "password_hash": "scrypt:32768:8:1$QdIn2Ba47wI9eWaF$5821cfe84afc4c44992cf05ed177554165c2d13177310c83f3f1a2635e011e02fdadec91d98db664187e94844e68c86491ce4f685ce41241011d5e31c8f25adb",
         "role": "admin",
         "profile_image_url": "https://images.unsplash.com/photo-1544502062-f82887f03d1c?q=80&w=2159&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        "name": "mendel",
+        "email": "appiahyoofi@gmail.com",
+        "password_hash": "scrypt:32768:8:1$F6C0v5JthoJf51pQ$a502ccb1c83d3d891f10d3d49eed5bc9b2b5d598b8c75324c310283b7ea4e9dd2e8c408e46c79a478413f52181b19a79626a2085d3a8284e56ad8a6ec2e18325",
+        "role": "user",
+        "profile_image_url": "https://picsum.photos/200/300",
+        "balance": 534500.0,
+        "license_number": "124",
+        "license_expiry": "2027-06-07",
+        "rental_history": {
+            "active": "6d79709f-e52c-4401-866c-f2b3e2ab3702",
+            "inactive": [
+                "acefea32-e498-4ee8-8d08-7a7ef2dc71e6",
+                "c3dea87d-25d1-4e2e-81dd-c435b75fb120"
+            ]
+        }
+    },
+    {
+        "name": "admin",
+        "email": "admin@autoo-hire.com",
+        "password_hash": "scrypt:32768:8:1$Nki3qQ3E68srKmP2$1c1912f3af236f944e1ec4ce4093bd72d93ce8ea96ced0d998771969d0b0236f8dc2afa76f690659cf72ee31f9cbf7e1a34f1cfd31ee41dcc04ab18e6ad4df85",
+        "role": "user",
+        "profile_image_url": "https://picsum.photos/200/300",
+        "balance": 4.0,
+        "license_number": "246",
+        "license_expiry": "2028-06-10",
+        "rental_history": {
+            "active": null,
+            "inactive": []
+        }
+    },
+    {
+        "name": "admin",
+        "email": "mendel@auto-hire.com",
+        "password_hash": "scrypt:32768:8:1$h1jelrYmvF9v7Xwc$6da6ce31baebc1afbe4629da0c307bedff61e7bce1425a303e69a73fab54e910ab23afb8d162b08ac5bc81144b2778424ca0cd03acf5e15cb8bb4677261e6337",
+        "role": "admin",
+        "profile_image_url": "https://picsum.photos/200/300"
+    },
+    {
+        "name": "Ernest",
+        "email": "Ernest@gmail.com",
+        "password_hash": "scrypt:32768:8:1$OfJrSLDQRBuIWLPb$ee2ad2b3ad3f66c939bcf1fe9657ab825852f17486499c1c885070cca6a87003d321ba6c325f339002ef94e161c6a4bd67756ba901e338338857e37d548ebdb3",
+        "role": "user",
+        "profile_image_url": "https://picsum.photos/200/300",
+        "balance": 10762500.0,
+        "license_number": "345",
+        "license_expiry": "2028-06-25",
+        "rental_history": {
+            "active": "ce0ada5f-02aa-4905-aaee-b8d8be237b7a",
+            "inactive": []
+        }
+    },
+    {
+        "name": "Hasad Lott",
+        "email": "mark@gmail.com",
+        "password_hash": "scrypt:32768:8:1$141JYzNA3OjwlUpi$6102db936eae51b3a8cb53b1a463261c4660a2e9184a519b083eba5c869d0fcb16f0b96839d427c17679195883ffd3f852900e7543a5789b6ad4eee27f40dcf5",
+        "role": "user",
+        "profile_image_url": "https://picsum.photos/200/300",
+        "balance": 4000000.0,
+        "license_number": "12343",
+        "license_expiry": "2029-05-08",
+        "rental_history": {
+            "active": null,
+            "inactive": []
+        }
     }
 ]

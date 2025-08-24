@@ -74,6 +74,36 @@
         <h1 class="">Fleet Management</h1>
         <p class="mb-4 text-muted">Manage the rental fleet. View list of current fleet and add or remove cars.</p>
 
+        <!-- GPS Tracking Dashboard -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">GPS Tracking Dashboard</h5>
+                <button id="refresh-gps-btn" class="btn btn-light btn-sm">Refresh Locations</button>
+            </div>
+            <div class="card-body">
+                <div class="mb-2 text-end text-muted" id="gps-last-refreshed">Last refreshed: --</div>
+                <div id="gps-map" style="height: 400px; width: 100%; margin-bottom: 20px;"></div>
+                <h6>GPS-Enabled Vehicles</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped align-middle" id="gps-vehicles-table">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>VIN</th>
+                                <th>Model</th>
+                                <th>Latitude</th>
+                                <th>Longitude</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Filled by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- End GPS Tracking Dashboard -->
+
         <section class="mb-5">
             <div class="d-flex justify-content-between">
                 <h4 class="mb-3">Fleet Overview</h4>
@@ -129,7 +159,7 @@
                                         </b>
                                     </li>
                                     <li class="list-group-item d-flex justify-content-between">Base Rate:
-                                        <h5 class="text-end">{{ car.get_base_rate() }} PKR</h5>
+                                        <h5 class="text-end">{{ car.get_base_rate() }} GHS</h5>
                                     </li>
                                 </ul>
 
@@ -177,7 +207,7 @@
 
                         <div class="row mb-3">
                             <div class="col-md-4">
-                                <label for="base_rate" class="form-label">Base Rate (PKR)</label>
+                                <label for="base_rate" class="form-label">Base Rate (GHS)</label>
                                 <input type="number" class="form-control" id="base_rate" name="base_rate" required>
                             </div>
                             <div class="col-md-4">
