@@ -1,52 +1,44 @@
 // Login Form Validation and Submission
-function login() {
-    // document.getElementById('loginForm').addEventListener('submit', function (e) {
-    //     e.preventDefault();  // prevent traditional submission
+document.addEventListener('DOMContentLoaded', function() {
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', function(event) {
+            event.preventDefault();
 
-    const form = document.getElementById('loginForm');
+            const email = document.getElementById('emailInp').value.trim();
+            const password = document.getElementById('passwordInp').value;
 
-    if (!form.checkValidity()) {
-        form.reportValidity();  // Show browser's validation popup
-        return;  // Stop if form is invalid
-    }
-
-    const email = document.getElementById('emailInp').value.trim();
-    const password = document.getElementById('passwordInp').value;
-
-    fetch('/login', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ email: email, password: password })
-    })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                if (data.isAdmin) {
-                    window.location.href = '/';
+            fetch('/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email, password })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.replace(data.isAdmin ? '/admin-dashboard' : '/');
                 } else {
-                    window.location.href = '/'
+                    if (data.error === 'email') {
+                        document.getElementById('passwordInp').classList.remove('border', 'border-danger');
+                        document.getElementById('invalidPassword').innerText = '';
+                        document.getElementById('emailInp').classList.add('border', 'border-danger');
+                        document.getElementById('invalidEmail').innerText = data.message;
+                    } else {
+                        document.getElementById('emailInp').classList.remove('border', 'border-danger');
+                        document.getElementById('invalidEmail').innerText = '';
+                        document.getElementById('passwordInp').classList.add('border', 'border-danger');
+                        document.getElementById('invalidPassword').innerText = data.message;
+                    }
                 }
-            } else {
-                console.log(data)
-                if (data.error == 'email') {
-                    document.getElementById('passwordInp').classList.remove("border", "border-danger")
-                    document.getElementById('invalidPassword').innerText = ''
-                    document.getElementById('emailInp').classList.add("border", "border-danger")
-                    document.getElementById('invalidEmail').innerText = data.message
-                } else {
-                    document.getElementById('emailInp').classList.remove("border", "border-danger")
-                    document.getElementById('invalidEmail').innerText = ''
-                    document.getElementById('passwordInp').classList.add("border", "border-danger")
-                    document.getElementById('invalidPassword').innerText = data.message
-                }
-            }
-        }).catch(err => {
-            console.error('Error:', err);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
         });
-    // });
-}
+    }
+});
 
 function register() {
     const form = document.getElementById('registerForm');
@@ -97,14 +89,13 @@ function register() {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                window.location.href = '/';  // redirect to login or home
+                window.location.href = '/login';
             } else {
                 document.getElementById('emailInp').classList.add("border", "border-danger");
                 document.getElementById('invalidEmail').innerText = data.message;
             }
         });
 }
-
 
 function toggleCarFields(type) {
     document.getElementById("economy-fields").classList.add("d-none");
@@ -122,11 +113,10 @@ function toggleCarFields(type) {
 
 function handleEditButtonClick(button) {
     const car = JSON.parse(button.dataset.car);
-    openEditCarModal(car); // your existing function
+    openEditCarModal(car);
 }
 
 function openEditCarModal(car) {
-
     // Set modal fields
     document.getElementById("vin").value = car.vin;
     document.getElementById("model").value = car.model;
@@ -164,7 +154,6 @@ function openEditCarModal(car) {
     // Show the modal
     const modal = new bootstrap.Modal(document.getElementById('addCarModal'));
     modal.show();
-    console.log(car);
 }
 
 function openAddCarModal() {
@@ -184,7 +173,7 @@ function openAddCarModal() {
     });
 
     // Hide category-specific fields
-    toggleCarFields(""); // or manually hide all
+    toggleCarFields("");
 
     // Clear and reset category-specific inputs
     document.getElementById("fuel_efficiency").value = "";
@@ -241,6 +230,7 @@ function openCarModal(car, start, end) {
     modal.show();
 }
 
+// GPS Dashboard functionality
 document.addEventListener('DOMContentLoaded', function () {
     // Only run on admin fleet page
     if (document.getElementById('gps-map')) {
@@ -292,7 +282,9 @@ function loadGPSDashboard() {
 
             // Clear table
             var tableBody = document.querySelector('#gps-vehicles-table tbody');
-            tableBody.innerHTML = '';
+            if (tableBody) {
+                tableBody.innerHTML = '';
+            }
 
             vehicles.forEach(vehicle => {
                 // Add marker
@@ -309,21 +301,26 @@ function loadGPSDashboard() {
                     `</span></div>`;
                 marker.bindPopup(popupHtml);
 
-                // Add row to table
-                var row = document.createElement('tr');
-                row.innerHTML = `
-                    <td><img src="${vehicle.img_url}" alt="${vehicle.model}" style="width:60px;max-height:40px;object-fit:cover;border-radius:4px;"></td>
-                    <td>${vehicle.vin}</td>
-                    <td>${vehicle.model}</td>
-                    <td>${vehicle.lat.toFixed(5)}</td>
-                    <td>${vehicle.lon.toFixed(5)}</td>
-                `;
-                tableBody.appendChild(row);
+                // Add row to table if table exists
+                if (tableBody) {
+                    var row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><img src="${vehicle.img_url}" alt="${vehicle.model}" style="width:60px;max-height:40px;object-fit:cover;border-radius:4px;"></td>
+                        <td>${vehicle.vin}</td>
+                        <td>${vehicle.model}</td>
+                        <td>${vehicle.lat.toFixed(5)}</td>
+                        <td>${vehicle.lon.toFixed(5)}</td>
+                    `;
+                    tableBody.appendChild(row);
+                }
             });
 
-            // Update last refreshed time
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString();
-            document.getElementById('gps-last-refreshed').textContent = 'Last refreshed: ' + timeStr;
+            // Update last refreshed time if element exists
+            const lastRefreshed = document.getElementById('gps-last-refreshed');
+            if (lastRefreshed) {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString();
+                lastRefreshed.textContent = 'Last refreshed: ' + timeStr;
+            }
         });
 }

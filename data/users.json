@@ -71,5 +71,33 @@
             "active": null,
             "inactive": []
         }
+    },
+    {
+        "name": "Silas Mccall",
+        "email": "tagowina@auto-hire.com",
+        "password_hash": "scrypt:32768:8:1$zlNzAIiNdzGZcgwm$f3fbe9531d75907c7f95456fdce58c08c5dd096fd10f21048f041cd73747fc95bbf86a20081eae8738554e9adb6fe3048737c830f62f5473a5b5343afda50106",
+        "role": "admin",
+        "profile_image_url": "https://www.pyxu.org.uk"
+    },
+    {
+        "name": "Carol Sweet",
+        "email": "vatyre@auto-hire",
+        "password_hash": "scrypt:32768:8:1$ieENKSFvpSNRLs1z$62577d3eec330c0ca1e3473c01c689fba6153fdd4040fc28efeab243a68b835e1701a8aba9ad103f78e9e6ac2b8f420f9291842fb8f606bbd7e451a487cc84a7",
+        "role": "user",
+        "profile_image_url": "https://www.beduw.in",
+        "balance": 20.0,
+        "license_number": "795",
+        "license_expiry": "1993-04-01",
+        "rental_history": {
+            "active": null,
+            "inactive": []
+        }
+    },
+    {
+        "name": "Sybil Mcdowell",
+        "email": "cecys@auto-hire.com",
+        "password_hash": "scrypt:32768:8:1$o7u36cgDUtqPyFnh$a3f9f77906ec84dd96341be5854b3f89ee801e58c8737aa064892f391b9063a071f78b49139a99e7296fd2e848f1d0c10a42f0a9397a11e15f7622971d255911",
+        "role": "admin",
+        "profile_image_url": "https://www.xupedunoqavupu.com"
     }
 ]

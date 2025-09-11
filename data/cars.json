@@ -9,7 +9,7 @@
         "car_type": "EconomyCar",
         "features": {
             "air_conditioning": true,
-            "bluetooth": true,
+            "bluetooth": true,          
             "gps": false,
             "usb_ports": true,
             "sunroof": false,

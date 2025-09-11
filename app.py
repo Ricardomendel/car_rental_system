@@ -14,6 +14,8 @@ from flask import (
     flash,
     make_response,
 )
+from flask_socketio import SocketIO, emit
+import json
 from classes.rentalSystem import RentalSystem
 from classes.car import CAR_CLASS_MAP
 import uuid
@@ -23,8 +25,39 @@ import io
 import random
 
 app = Flask(__name__)
+socketio = SocketIO(app)
 rentalSystem = RentalSystem()
 app.secret_key = "auto-hire-rentals"
+
+# Initialize geofence boundaries
+GEOFENCE_FILE = 'data/geofence.json'
+
+def get_geofence_boundaries():
+    try:
+        with open(GEOFENCE_FILE, 'r') as f:
+            return json.load(f)
+    except FileNotFoundError:
+        # Default boundaries for Greater Accra
+        default_bounds = {
+            'north': 5.75,
+            'south': 5.45,
+            'east': 0.05,
+            'west': -0.35
+        }
+        with open(GEOFENCE_FILE, 'w') as f:
+            json.dump(default_bounds, f)
+        return default_bounds
+
+def save_geofence_boundaries(bounds):
+    with open(GEOFENCE_FILE, 'w') as f:
+        json.dump(bounds, f)
+
+def send_notification(title, message, type='info'):
+    socketio.emit('notification', {
+        'title': title,
+        'message': message,
+        'type': type
+    })
 
 
 # Custom Routes
@@ -65,13 +98,126 @@ def generate_csv_response(data, headers, filename):
 @login_required
 def main():
     user = rentalSystem.get_user()
+    if user.get_role() == "admin":
+        return redirect(url_for("admin_dashboard"))
     return render_template("index.html", user=user, role=user.get_role())
+
+@app.route("/admin-users")
+@login_required
+def admin_users():
+    user = rentalSystem.get_user()
+    if not user or user.get_role() != "admin":
+        flash("Access restricted to administrators.", "danger")
+        return redirect("/")
+        
+    # Get all users
+    users = rentalSystem.get_all_users()
+    
+    # Calculate statistics
+    total_users = len([u for u in users if u.get_role() == "user"])
+    # Consider users active if they have either an active reservation or recent rental history
+    active_users = len([u for u in users if u.get_role() == "user" and (u.get_active_reservation() or u.get_rental_history().get('inactive', []))])
+    users_with_rentals = len([u for u in users if u.get_role() == "user" and u.get_active_reservation()])
+    
+    # For now, set new users to total users since we don't track creation date
+    new_users = 0  # We'll implement this when we add user creation tracking
+    
+    return render_template(
+        "admin-users.html",
+        user=user,
+        users=users,
+        total_users=total_users,
+        active_users=active_users,
+        users_with_rentals=users_with_rentals,
+        new_users=new_users
+    )
+
+@app.route("/admin-dashboard")
+@login_required
+def admin_dashboard():
+    user = rentalSystem.get_user()
+    if not user or user.get_role() != "admin":
+        flash("Access restricted to administrators.", "danger")
+        return redirect("/")
+        
+    # Get statistics
+    cars = rentalSystem.get_cars()
+    users = rentalSystem.get_all_users()
+    reservations = rentalSystem.get_all_reservations()
+    
+    # Calculate dashboard metrics
+    total_vehicles = len(cars)
+    available_vehicles = len([car for car in cars if not car.get_active_reservation()])
+    active_rentals = len([car for car in cars if car.get_active_reservation()])
+    total_users = len([u for u in users if u.get_role() == "user"])
+    
+    # Get recent activities
+    recent_activities = []
+    for res in sorted(reservations, key=lambda x: x.get_created_at(), reverse=True)[:5]:
+        user_email = res.get_user_email()
+        user = next((u for u in users if u.get_email() == user_email), None)
+        if user:
+            recent_activities.append({
+                "title": "New Rental",
+                "description": f"{user.get_name()} rented a vehicle (VIN: {res.get_car_vin()})",
+                "time": res.get_created_at()
+            })
+    
+    # Get vehicle status
+    vehicles = []
+    for car in cars:
+        current_location = car.get_current_location()
+        location_str = "Unknown"
+        if current_location:
+            lat, lon = current_location['latitude'], current_location['longitude']
+            location_str = car.get_location_name(lat, lon)
+        
+        vehicles.append({
+            "model": car.get_model(),
+            "vin": car.get_vin(),
+            "img_url": car.get_img_url(),
+            "status": "Reserved" if car.get_active_reservation() else "Available",
+            "location": location_str,
+            "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M")
+        })
+    
+    # Get system alerts
+    alerts = []
+    for car in cars:
+        if getattr(car, 'features', {}).get('gps'):
+            location = car.get_current_location()
+            if location:
+                lat, lon = location['latitude'], location['longitude']
+                geofence = get_geofence_boundaries()
+                if (lat < geofence['south'] or lat > geofence['north'] or 
+                    lon < geofence['west'] or lon > geofence['east']):
+                    alerts.append({
+                        "type": "danger",
+                        "title": "Geofence Alert",
+                        "message": f"Vehicle {car.get_model()} ({car.get_vin()}) is outside the designated area",
+                        "time": "Just now"
+                    })
+    
+    return render_template(
+        "admin-dashboard.html",
+        user=user,
+        total_vehicles=total_vehicles,
+        available_vehicles=available_vehicles,
+        active_rentals=active_rentals,
+        total_users=total_users,
+        recent_activities=recent_activities,
+        vehicles=vehicles,
+        alerts=alerts
+    )
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if rentalSystem.get_user() is not None:
-        return redirect(url_for("main"))  # or appropriate route
+        user = rentalSystem.get_user()
+        if user.get_role() == "admin":
+            return redirect(url_for("admin_dashboard"))
+        return redirect(url_for("main"))
 
     if request.method == "POST":
         data = request.get_json()
@@ -81,13 +227,16 @@ def login():
         user = rentalSystem.load_user_by_email(email)
         if user:
             if check_password_hash(user.get_password_hash(), password):
-                rentalSystem.login_user(user)  # Optional: you can also just store user
+                rentalSystem.login_user(user)
                 session["user_email"] = email
                 print("User logged in:", email)
-                return jsonify({"success": True, "isAdmin": user.get_role()})
+                # Return success and role information
+                return jsonify({
+                    "success": True,
+                    "isAdmin": user.get_role() == "admin"
+                })
             else:
                 return jsonify({"success": False, "error": "password", "message": "Invalid password!"})
-
         else:
             return jsonify(
                 {"success": False, "error": "email", "message": "Email not found!"}
@@ -764,6 +913,16 @@ def api_gps_vehicles():
                 car.add_gps_location(lat, lon)
             
             location_name = car.get_location_name(lat, lon)
+            
+            # Check if vehicle is outside geofence
+            geofence = get_geofence_boundaries()
+            is_outside = (
+                lat < geofence['south'] or 
+                lat > geofence['north'] or 
+                lon < geofence['west'] or 
+                lon > geofence['east']
+            )
+            
             gps_vehicles.append({
                 "vin": car.get_vin(),
                 "model": car.get_model(),
@@ -771,7 +930,8 @@ def api_gps_vehicles():
                 "features": features,
                 "lat": lat,
                 "lon": lon,
-                "location_name": location_name
+                "location_name": location_name,
+                "outside_geofence": is_outside
             })
     return jsonify(gps_vehicles)
 
@@ -813,13 +973,86 @@ def update_gps_location(vin):
     lat, lon = random_accra_location()
     car.add_gps_location(lat, lon)
     
+    # Check geofence
+    geofence = get_geofence_boundaries()
+    is_outside = (
+        lat < geofence['south'] or 
+        lat > geofence['north'] or 
+        lon < geofence['west'] or 
+        lon > geofence['east']
+    )
+    
+    if is_outside:
+        send_notification(
+            'Geofence Alert',
+            f'Vehicle {car.get_model()} ({car.get_vin()}) has left the designated area!',
+            'danger'
+        )
+    
     # Save the updated car data
     rentalSystem.fleet.save_cars()
     
     return jsonify({
         "success": True,
-        "location": {"latitude": lat, "longitude": lon}
+        "location": {"latitude": lat, "longitude": lon},
+        "outside_geofence": is_outside
     })
+
+@app.route("/api/update-geofence", methods=["POST"])
+@login_required
+def update_geofence():
+    """Update geofence boundaries"""
+    user = rentalSystem.get_user()
+    if not user or user.get_role() != "admin":
+        return jsonify({"error": "Access denied"}), 403
+    
+    try:
+        bounds = request.get_json()
+        required_keys = ['north', 'south', 'east', 'west']
+        
+        # Validate input
+        if not all(key in bounds for key in required_keys):
+            return jsonify({"error": "Missing required boundary parameters"}), 400
+            
+        # Validate values
+        if not (5.0 <= bounds['north'] <= 6.0 and
+                5.0 <= bounds['south'] <= 6.0 and
+                -1.0 <= bounds['east'] <= 1.0 and
+                -1.0 <= bounds['west'] <= 1.0):
+            return jsonify({"error": "Boundary values out of valid range"}), 400
+            
+        save_geofence_boundaries(bounds)
+        
+        # Check all vehicles against new boundaries
+        cars = rentalSystem.get_cars()
+        for car in cars:
+            if not getattr(car, 'features', {}).get('gps'):
+                continue
+                
+            location = car.get_current_location()
+            if not location:
+                continue
+                
+            lat, lon = location['latitude'], location['longitude']
+            is_outside = (
+                lat < bounds['south'] or 
+                lat > bounds['north'] or 
+                lon < bounds['west'] or 
+                lon > bounds['east']
+            )
+            
+            if is_outside:
+                send_notification(
+                    'Geofence Update Alert',
+                    f'Vehicle {car.get_model()} ({car.get_vin()}) is outside the new geofence boundaries!',
+                    'warning'
+                )
+        
+        return jsonify({"success": True})
+        
+    except Exception as e:
+        print("Error updating geofence:", str(e))
+        return jsonify({"error": "Failed to update geofence boundaries"}), 500
 
 
 
@@ -874,5 +1107,15 @@ FEATURE_PRICES = {
 }
 
 # Main program
+@socketio.on('connect')
+def handle_connect():
+    """Handle WebSocket connection"""
+    print('Client connected')
+
+@socketio.on('disconnect')
+def handle_disconnect():
+    """Handle WebSocket disconnection"""
+    print('Client disconnected')
+
 if __name__ == "__main__":
-    app.run(debug=False)
+    socketio.run(app, debug=False)
